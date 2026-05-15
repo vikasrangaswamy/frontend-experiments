@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redux + Redux Saga</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --clay:#D97757;--slate:#141413;--ivory:#FAF9F5;--oat:#E3DACC;
+      --white:#FFFFFF;--gray-100:#F0EEE6;--gray-300:#D1CFC5;--gray-500:#87867F;--gray-700:#3D3D3A;
+      --success:#788C5D;--warning:#C78E3F;--danger:#B04A4A;--info:#5C7CA3;
+      --shadow-sm:0 1px 2px rgba(20,20,19,0.06);--shadow-md:0 4px 10px rgba(20,20,19,0.08);--shadow-lg:0 12px 28px rgba(20,20,19,0.12);
+      --r-xs:4px;--r-sm:8px;--r-md:12px;--r-lg:20px;
+      --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:26px;--sp-7:36px;--sp-8:48px;
+      --transition:200ms cubic-bezier(0.4,0,0.2,1);
+    }
+    html{scroll-behavior:smooth;}
+    body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--ivory);color:var(--slate);font-size:16px;line-height:1.55;font-weight:400;-webkit-font-smoothing:antialiased;}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes slideRight{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    .animate-fade-up{animation:fadeUp 0.5s ease both;}
+    .animate-fade-in{animation:fadeIn 0.4s ease both;}
+    .site-header{position:sticky;top:0;z-index:100;background:rgba(250,249,245,0.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--oat);padding:var(--sp-4) var(--sp-6);display:flex;align-items:center;justify-content:space-between;animation:fadeIn 0.3s ease both;}
+    .logo{font-size:14px;font-weight:500;color:var(--slate);text-decoration:none;display:flex;align-items:center;gap:var(--sp-2);border-bottom:none;}
+    .logo:hover{border-bottom:none;color:var(--clay);}
+    .logo-dot{width:8px;height:8px;border-radius:50%;background:var(--clay);flex-shrink:0;}
+    .breadcrumb{font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:0.05em;color:var(--gray-500);display:flex;align-items:center;gap:var(--sp-2);}
+    .breadcrumb span{color:var(--clay);}
+    .hero{padding:var(--sp-8) var(--sp-6) var(--sp-7);max-width:800px;margin:0 auto;animation:fadeUp 0.6s ease both;}
+    .hero-tag{display:inline-block;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.08em;color:var(--clay);background:rgba(217,119,87,0.1);padding:var(--sp-1) var(--sp-3);border-radius:var(--r-lg);margin-bottom:var(--sp-4);}
+    .hero h1{font-size:48px;line-height:1.1;font-weight:500;color:var(--slate);margin-bottom:var(--sp-4);}
+    .hero p{font-size:18px;line-height:1.6;color:var(--gray-700);max-width:600px;}
+    .hero-divider{height:2px;background:var(--oat);margin-top:var(--sp-7);transform-origin:left;animation:slideRight 0.8s cubic-bezier(0.4,0,0.2,1) 0.3s both;}
+    .main-content{max-width:960px;margin:0 auto;padding:var(--sp-7) var(--sp-6) var(--sp-8);display:grid;grid-template-columns:220px 1fr;gap:var(--sp-8);align-items:start;}
+    @media(max-width:768px){.main-content{grid-template-columns:1fr;}.sidebar{display:none;}}
+    .sidebar{position:sticky;top:72px;animation:fadeIn 0.5s ease 0.2s both;}
+    .sidebar-label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.08em;color:var(--gray-500);margin-bottom:var(--sp-3);}
+    .sidebar nav{display:flex;flex-direction:column;gap:var(--sp-1);}
+    .sidebar nav a{font-size:14px;color:var(--gray-700);text-decoration:none;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm);transition:background var(--transition),color var(--transition);border-left:2px solid transparent;border-bottom:none;}
+    .sidebar nav a:hover{background:var(--gray-100);color:var(--slate);border-left-color:var(--clay);}
+    .sidebar nav a.active{background:var(--gray-100);color:var(--clay);border-left-color:var(--clay);}
+    .article{min-width:0;}
+    section{margin-bottom:var(--sp-7);scroll-margin-top:80px;}
+    .section-label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.08em;color:var(--clay);margin-bottom:var(--sp-3);}
+    h2{font-size:24px;line-height:1.3;font-weight:500;color:var(--slate);margin-bottom:var(--sp-4);}
+    h3{font-size:18px;line-height:1.4;font-weight:500;color:var(--slate);margin-bottom:var(--sp-3);}
+    p{color:var(--gray-700);margin-bottom:var(--sp-4);}
+    p:last-child{margin-bottom:0;}
+    .card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--sp-4);margin-bottom:var(--sp-5);}
+    .card{background:var(--white);border:1px solid var(--gray-300);border-radius:var(--r-md);padding:var(--sp-5);box-shadow:var(--shadow-sm);transition:box-shadow var(--transition),transform var(--transition),border-color var(--transition);cursor:default;}
+    .card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);border-color:var(--oat);}
+    .card-icon{width:36px;height:36px;border-radius:var(--r-sm);background:rgba(217,119,87,0.12);display:flex;align-items:center;justify-content:center;margin-bottom:var(--sp-3);font-size:18px;}
+    .card h3{font-size:15px;margin-bottom:var(--sp-2);}
+    .card p{font-size:13px;color:var(--gray-500);margin-bottom:0;}
+    pre{background:var(--slate);color:#e8e4dc;border-radius:var(--r-md);padding:var(--sp-5);overflow-x:auto;font-size:13px;line-height:1.7;margin-bottom:var(--sp-5);box-shadow:var(--shadow-md);position:relative;}
+    pre::before{content:attr(data-lang);position:absolute;top:var(--sp-3);right:var(--sp-4);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.06em;color:var(--gray-500);}
+    code{font-family:'SF Mono','Fira Code',monospace;font-size:0.9em;background:var(--gray-100);color:var(--clay);padding:2px 6px;border-radius:var(--r-xs);}
+    pre code{background:none;color:inherit;padding:0;font-size:inherit;}
+    .callout{border-radius:var(--r-md);padding:var(--sp-4) var(--sp-5);margin-bottom:var(--sp-5);display:flex;gap:var(--sp-3);align-items:flex-start;border:1px solid transparent;}
+    .callout-icon{font-size:18px;flex-shrink:0;margin-top:1px;}
+    .callout-body{font-size:14px;line-height:1.55;}
+    .callout-body strong{display:block;margin-bottom:2px;font-weight:500;}
+    .callout.info{background:rgba(92,124,163,0.08);border-color:rgba(92,124,163,0.2);color:#1a2d40;}
+    .callout.success{background:rgba(120,140,93,0.08);border-color:rgba(120,140,93,0.2);color:#1e2e14;}
+    .callout.warning{background:rgba(199,142,63,0.08);border-color:rgba(199,142,63,0.2);color:#3a2008;}
+    .table-wrap{overflow-x:auto;margin-bottom:var(--sp-5);}
+    table{width:100%;border-collapse:collapse;font-size:14px;}
+    th{background:var(--gray-100);color:var(--slate);font-weight:500;padding:var(--sp-3) var(--sp-4);text-align:left;border-bottom:2px solid var(--gray-300);}
+    td{padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--gray-100);color:var(--gray-700);}
+    tr:hover td{background:rgba(250,249,245,0.8);}
+    tr:last-child td{border-bottom:none;}
+    .badge{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:2px 10px;border-radius:var(--r-lg);text-transform:uppercase;letter-spacing:0.04em;margin-right:4px;}
+    .badge.draft{background:var(--gray-100);color:var(--gray-500);}
+    .badge.review{background:rgba(92,124,163,0.15);color:var(--info);}
+    .badge.done{background:rgba(120,140,93,0.15);color:var(--success);}
+    .badge.new{background:rgba(217,119,87,0.15);color:var(--clay);}
+    a{color:var(--clay);text-decoration:none;border-bottom:1px solid rgba(217,119,87,0.3);transition:border-color var(--transition),color var(--transition);}
+    a:hover{border-bottom-color:var(--clay);}
+    hr{border:none;border-top:1px solid var(--oat);margin:var(--sp-7) 0;}
+    ul,ol{padding-left:var(--sp-5);color:var(--gray-700);margin-bottom:var(--sp-4);}
+    li{margin-bottom:var(--sp-2);line-height:1.55;}
+    li::marker{color:var(--clay);}
+    .params{margin-bottom:var(--sp-5);}
+    .param-row{display:grid;grid-template-columns:140px 90px 1fr;gap:var(--sp-4);padding:var(--sp-3) 0;border-bottom:1px solid var(--gray-100);font-size:14px;align-items:baseline;}
+    .param-row:first-child{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.06em;color:var(--gray-500);border-bottom-color:var(--gray-300);}
+    .param-name{font-family:'SF Mono','Fira Code',monospace;color:var(--slate);}
+    .param-type{color:var(--info);font-family:'SF Mono','Fira Code',monospace;}
+    .param-desc{color:var(--gray-700);}
+    .site-footer{border-top:1px solid var(--oat);padding:var(--sp-6);display:flex;justify-content:space-between;align-items:center;max-width:960px;margin:0 auto;font-size:13px;color:var(--gray-500);}
+    #progress{position:fixed;top:0;left:0;z-index:200;height:2px;background:var(--clay);width:0%;transition:width 0.1s linear;}
+    .back-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--gray-500);border-bottom:none;margin-bottom:var(--sp-5);}
+    .back-link:hover{color:var(--clay);border-bottom:none;}
+  </style>
+</head>
+<body>
+<div id="progress"></div>
+<header class="site-header">
+  <a class="logo" href="../../index.html"><span class="logo-dot"></span>DSA Hub</a>
+  <div class="breadcrumb">Docs <span>/ Projects / Redux Saga</span></div>
+</header>
+<div class="hero">
+  <div class="hero-tag">Frontend</div>
+  <h1>Redux + Redux Saga</h1>
+  <p>A minimal sandbox showing Redux (sync state) and Redux Saga (async side effects) with every primitive kept visible.</p>
+  <div class="hero-divider"></div>
+</div>
+<div class="main-content">
+  <aside class="sidebar">
+    <div class="sidebar-label">On this page</div>
+    <nav id="toc"></nav>
+  </aside>
+  <article class="article animate-fade-up">
+    <a class="back-link" href="../index.html">← Back to Projects</a>
+
+    <section id="mental-model">
+      <div class="section-label">Concepts</div>
+      <h2>Mental Model</h2>
+      <p>Understanding Redux + Saga in 4 lines:</p>
+      <ol>
+        <li><strong>State</strong> lives in the Redux <strong>store</strong> (one big JS object)</li>
+        <li><strong>UI</strong> reads state with <code>useSelector</code> and sends <strong>actions</strong> with <code>useDispatch</code></li>
+        <li><strong>Reducer</strong> is a pure function: <code>(oldState, action) =&gt; newState</code> — never calls APIs</li>
+        <li><strong>Saga</strong> is middleware: listens for actions, runs async work (<code>call</code>), dispatches results (<code>put</code>)</li>
+      </ol>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <div class="callout-body"><strong>Counter flow (sync)</strong> Button → dispatch(INCREMENT) → reducer → new count → UI re-renders.</div>
+      </div>
+      <div class="callout success">
+        <div class="callout-icon">✅</div>
+        <div class="callout-body"><strong>Fetch user flow (async)</strong> Button → dispatch(FETCH_USER_REQUEST) → saga runs → call(fakeApi) → put(SUCCESS/FAILURE) → reducer → UI shows result.</div>
+      </div>
+    </section>
+
+    <section id="run-it">
+      <div class="section-label">Getting Started</div>
+      <h2>Run It</h2>
+      <pre data-lang="bash"><code>cd redux-saga-basics
+npm install
+npm run dev
+# Open http://localhost:5173
+# Install Redux DevTools browser extension to inspect state</code></pre>
+    </section>
+
+    <section id="file-guide">
+      <div class="section-label">Files</div>
+      <h2>Files to Read (in order)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>File</th><th>What it teaches</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>src/store/actions.js</code></td><td>Action types and action creators</td></tr>
+            <tr><td><code>src/store/reducer.js</code></td><td>Pure reducer — no side effects</td></tr>
+            <tr><td><code>src/store/sagas.js</code></td><td>takeLatest, call, put, try/catch</td></tr>
+            <tr><td><code>src/store/index.js</code></td><td>createStore + applyMiddleware + sagaMiddleware.run</td></tr>
+            <tr><td><code>src/api/fakeApi.js</code></td><td>Async boundary (simulated network delay)</td></tr>
+            <tr><td><code>src/App.jsx</code></td><td>Provider, useSelector, useDispatch</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="saga-pattern">
+      <div class="section-label">Deep Dive</div>
+      <h2>The Saga Pattern</h2>
+      <p>A saga is a generator function that runs in a separate thread-like context.</p>
+      <pre data-lang="javascript"><code>// sagas.js
+import { takeLatest, call, put } from 'redux-saga/effects';
+import { fetchUser } from '../api/fakeApi';
+import { FETCH_USER_REQUEST, FETCH_USER_SUCCESS, FETCH_USER_FAILURE } from './actions';
+
+function* fetchUserSaga(action) {
+  try {
+    const user = yield call(fetchUser, action.payload);  // async API call
+    yield put({ type: FETCH_USER_SUCCESS, payload: user }); // dispatch success
+  } catch (error) {
+    yield put({ type: FETCH_USER_FAILURE, payload: error.message }); // dispatch failure
+  }
+}
+
+export function* rootSaga() {
+  yield takeLatest(FETCH_USER_REQUEST, fetchUserSaga); // watch for action
+}</code></pre>
+    </section>
+
+    <section id="next-steps">
+      <div class="section-label">Next Steps</div>
+      <h2>Next Steps</h2>
+      <div class="callout warning">
+        <div class="callout-icon">⚠️</div>
+        <div class="callout-body"><strong>Intentional simplicity</strong> This project skips Redux Toolkit (RTK) intentionally so each primitive is visible. Real apps should use <code>configureStore</code> and <code>createSlice</code> from RTK.</div>
+      </div>
+      <p>When you're ready for production patterns, explore:</p>
+      <ul>
+        <li>Redux Toolkit (<code>configureStore</code>, <code>createSlice</code>, <code>createAsyncThunk</code>)</li>
+        <li>RTK Query for data fetching + caching</li>
+        <li>Redux DevTools for time-travel debugging</li>
+      </ul>
+    </section>
+
+  </article>
+</div>
+<footer><div class="site-footer"><span>DSA Hub Docs</span><span>May 2026</span></div></footer>
+<script>
+  const prog=document.getElementById('progress');
+  window.addEventListener('scroll',()=>{const d=document.documentElement.scrollHeight-window.innerHeight;prog.style.width=(window.scrollY/d*100)+'%';});
+  const toc=document.getElementById('toc');
+  document.querySelectorAll('article section[id]').forEach((s) => {
+    const h = s.querySelector('h2,h3');
+    if (!h) { return; }
+    const a = document.createElement('a');
+    a.href = '#' + s.id;
+    a.textContent = h.textContent;
+    toc.appendChild(a);
+  });
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach((x) => {
+      if (x.isIntersecting) {
+        toc.querySelectorAll('a').forEach((l) => l.classList.remove('active'));
+        const a = toc.querySelector('a[href="#' + x.target.id + '"]');
+        if (a) { a.classList.add('active'); }
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  document.querySelectorAll('article section[id]').forEach((s) => obs.observe(s));
+</script>
+</body>
+</html>

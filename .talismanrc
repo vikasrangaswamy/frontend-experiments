@@ -1,0 +1,4 @@
+fileignoreconfig:
+- filename: redux-saga/index.html
+  checksum: 02517ed1aaa35bbe013f96dd24ddb5f117968f9f0181c67435b9588c700e0844
+version: "1.0"
